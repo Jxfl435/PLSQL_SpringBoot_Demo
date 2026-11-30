@@ -1,0 +1,33 @@
+services:
+  oracle-db:
+    image: gvenzl/oracle-free:latest
+    container_name: oracle_plsql_test
+    mem_limit: 3g
+    ports:
+      - "1521:1521"
+    environment:
+      - ORACLE_PASSWORD=admin
+      - APP_USER=devuser
+      - APP_USER_PASSWORD=devpass
+    volumes:
+      - ./init-scripts:/container-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD", "healthcheck.sh"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  spring-app:
+    image: maven:3.9-eclipse-temurin-21
+    container_name: spring_plsql_test
+    mem_limit: 2g
+    working_dir: /app
+    volumes:
+      - .:/app
+      - ./Dependencies:/root/.m2
+    ports:
+      - "8080:8080"
+    depends_on:
+      oracle-db:
+        condition: service_healthy
+    command: mvn spring-boot:run
